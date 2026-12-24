@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>番茄小说简介 · 爆款潜力预测器</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --card:#ffffff; --ink:#202124; --muted:#6b7280;
+    --line:#e8e6e1; --accent:#e8453c; --accent-soft:#fff1ef;
+    --hot:#e8453c; --mid:#e5a024; --cold:#4b8bb8;
+    --shadow:0 6px 24px rgba(24,20,16,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    line-height:1.6}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  h1{margin:0;font-size:25px;letter-spacing:.3px}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:14px}
+  .badge{background:var(--accent-soft);color:var(--accent);border:1px solid #ffd8d3;
+    padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:22px 24px;margin-bottom:18px}
+  .card-title{font-size:15px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+  textarea{width:100%;min-height:210px;resize:vertical;border:1px solid var(--line);
+    border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.75;color:var(--ink);
+    background:#fdfcfa;font-family:inherit;outline:none;transition:border .15s,box-shadow .15s}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,69,60,.10)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .hint{color:var(--muted);font-size:12px}
+  button{font-family:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);padding:9px 14px;font-size:13px;transition:.15s}
+  button:hover{background:#f7f5f2;border-color:#d9d5ce}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:10px 22px;font-size:14px}
+  button.primary:hover{background:#cf3a32}
+  button.primary:disabled{opacity:.6;cursor:wait}
+  button.ghost{background:#faf8f5;color:#57534e;font-size:12px;padding:7px 12px}
+  .samples{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .samples.show{display:flex}
+  #result{display:none}
+  .verdict{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .label{font-size:32px;font-weight:800;letter-spacing:1px;padding:6px 20px;border-radius:14px}
+  .label.hot{color:var(--hot);background:#fff0ee}
+  .label.mid{color:var(--mid);background:#fff7e8}
+  .label.cold{color:var(--cold);background:#eef6fc}
+  .score{margin-left:auto;text-align:right}
+  .score .num{font-size:32px;font-weight:800;color:var(--accent);line-height:1.1}
+  .score .cap{font-size:12px;color:var(--muted)}
+  .probs{margin-top:18px;display:grid;gap:12px}
+  .prob-row{display:grid;grid-template-columns:56px 1fr 58px;align-items:center;gap:12px;font-size:13px}
+  .prob-row .pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .track{height:10px;background:#f0eee9;border-radius:999px;overflow:hidden}
+  .fill{height:100%;border-radius:999px;width:0;transition:width .55s cubic-bezier(.2,.8,.2,1)}
+  .fill.hot{background:linear-gradient(90deg,#f4776e,var(--hot))}
+  .fill.mid{background:linear-gradient(90deg,#f2c25c,var(--mid))}
+  .fill.cold{background:linear-gradient(90deg,#7db6dc,var(--cold))}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+  @media(max-width:640px){.cols{grid-template-columns:1fr}}
+  .panel{background:#faf9f6;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .panel h3{margin:0 0 10px;font-size:13px;color:#4b5563}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{font-size:12px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:#fff}
+  .chip.pos{color:#c0392b;border-color:#f6d4cf;background:#fff6f4}
+  .chip.neg{color:#2c6f9e;border-color:#d5e8f5;background:#f4f9fd}
+  .diag{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:10px}
+  .diag div{background:#faf9f6;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12px;
+    display:flex;justify-content:space-between;gap:8px}
+  .diag span:first-child{color:var(--muted)}
+  .diag span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+  .foot{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:12px;color:var(--muted)}
+  .err{display:none;background:#fff2f0;border:1px solid #ffccc7;color:#a8071a;
+    padding:10px 14px;border-radius:10px;margin-top:12px;font-size:13px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>番茄小说简介 · 爆款潜力预测器</h1>
+      <p class="sub">粘贴一段简介，看看它在 600 条真实榜单数据上更像「大火 / 中火 / 小火」</p>
+    </div>
+    <div class="badge">本地模型 · 仅用简介文本</div>
+  </header>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>输入小说简介</div>
+    <textarea id="txt" placeholder="把小说简介粘贴到这里……&#10;&#10;例如：【稳定日万+杀+黑暗流+对抗全世界】&#10;这是一个武道昌盛的世界……"></textarea>
+    <div class="bar">
+      <div class="left">
+        <button id="go" class="primary">开始预测</button>
+        <button id="toggleSamples" class="ghost">试试真实示例</button>
+        <span class="hint" id="counter">0 字 · Ctrl + Enter 快速预测</span>
+      </div>
+    </div>
+    <div class="samples" id="samples"></div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="result">
+    <div class="card-title"><span class="dot"></span>预测结果</div>
+    <div class="verdict">
+      <div id="label" class="label">—</div>
+      <div>
+        <div style="font-size:13px;color:var(--muted)">基于简介写作手法与 600 条真实热度分档的估计</div>
+        <div id="summary" style="font-size:13px;margin-top:2px"></div>
+      </div>
+      <div class="score">
+        <div class="num" id="scoreNum">—</div>
+        <div class="cap">爆款潜力分（大火概率）</div>
+      </div>
+    </div>
+
+    <div class="probs">
+      <div class="prob-row"><span>大火</span><div class="track"><div class="fill hot" id="barHot"></div></div><span class="pct" id="pctHot">—</span></div>
+      <div class="prob-row"><span>中火</span><div class="track"><div class="fill mid" id="barMid"></div></div><span class="pct" id="pctMid">—</span></div>
+      <div class="prob-row"><span>小火</span><div class="track"><div class="fill cold" id="barCold"></div></div><span class="pct" id="pctCold">—</span></div>
+    </div>
+
+    <div class="cols">
+      <div class="panel">
+        <h3>主要加分信号（词句 / 手法）</h3>
+        <div class="chips" id="pos"></div>
+      </div>
+      <div class="panel">
+        <h3>主要减分信号（词句 / 手法）</h3>
+        <div class="chips" id="neg"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>写作手法体检</h3>
+      <div class="diag" id="diag"></div>
+    </div>
+
+    <div class="foot" id="foot"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const txt = $('txt'), go = $('go'), err = $('err');
+let SAMPLES = {};
+
+function updateCounter(){ $('counter').textContent = `${txt.value.length} 字 · Ctrl + Enter 快速预测`; }
+txt.addEventListener('input', updateCounter);
+txt.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && e.key === 'Enter') predict(); });
+
+function showError(msg){ err.textContent = msg; err.style.display = 'block'; }
+function clearError(){ err.style.display = 'none'; }
+
+async function predict(){
+  clearError();
+  const text = txt.value.trim();
+  if(!text){ showError('请先粘贴一段简介'); return; }
+  go.disabled = true;
+  go.innerHTML = '<span class="spin"></span>预测中…';
+  try{
+    const r = await fetch('/predict', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error || '请求失败');
+    render(data);
+  }catch(e){ showError(e.message); }
+  finally{ go.disabled = false; go.textContent = '开始预测'; }
+}
+go.addEventListener('click', predict);
+
+function render(d){
+  const p = d.probabilities;
+  const cls = d.label;
+  $('label').textContent = cls;
+  $('label').className = 'label ' + (cls === '大火' ? 'hot' : cls === '中火' ? 'mid' : 'cold');
+  $('scoreNum').textContent = (p['大火'] * 100).toFixed(1);
+  $('summary').textContent = cls === '大火'
+    ? '写作手法与高热度样本高度接近，具备较强爆款潜力'
+    : cls === '中火'
+      ? '有亮点但也有明显短板，属于有较大优化空间的区间'
+      : '当前写法更接近低热度样本，建议强化开篇钩子与卖点';
+
+  $('pctHot').textContent = (p['大火']*100).toFixed(1) + '%';
+  $('pctMid').textContent = (p['中火']*100).toFixed(1) + '%';
+  $('pctCold').textContent = (p['小火']*100).toFixed(1) + '%';
+  $('barHot').style.width = (p['大火']*100) + '%';
+  $('barMid').style.width = (p['中火']*100) + '%';
+  $('barCold').style.width = (p['小火']*100) + '%';
+
+  $('pos').innerHTML = d.positive_signals.length
+    ? d.positive_signals.map(x => `<span class="chip pos">${esc(x.signal)} ${x.weight>=0?'+':''}${x.weight.toFixed(3)}</span>`).join('')
+    : '<span class="hint">无显著加分信号</span>';
+  $('neg').innerHTML = d.negative_signals.length
+    ? d.negative_signals.map(x => `<span class="chip neg">${esc(x.signal)} ${x.weight.toFixed(3)}</span>`).join('')
+    : '<span class="hint">无显著减分信号</span>';
+
+  $('diag').innerHTML = Object.entries(d.craft_diagnostics).map(([k,v]) =>
+    `<div><span>${esc(k)}</span><span>${typeof v === 'number' ? v : (v ? '是' : '否')}</span></div>`).join('');
+
+  const m = window.__meta ? window.__meta.config : {};
+  $('foot').textContent = `模型：5折交叉验证 macro-F1=${(m.cv_f1_macro||0).toFixed(3)}，独立留出集 macro-F1=${(m.holdout_f1_macro||0).toFixed(3)}；仅基于简介文本与 600 条真实热度分档，用于选题初筛，不构成热度保证。`;
+  $('result').style.display = 'block';
+  $('result').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+$('toggleSamples').addEventListener('click', () => {
+  $('samples').classList.toggle('show');
+});
+
+fetch('/meta').then(r => r.json()).then(m => {
+  window.__meta = m;
+  SAMPLES = m.samples || {};
+  const box = $('samples');
+  box.innerHTML = '';
+  for(const [name, text] of Object.entries(SAMPLES)){
+    const b = document.createElement('button');
+    b.className = 'ghost';
+    b.textContent = name;
+    b.onclick = () => { txt.value = text; updateCounter(); predict(); };
+    box.appendChild(b);
+  }
+}).catch(()=>{});
+</script>
+</body>
+</html>
