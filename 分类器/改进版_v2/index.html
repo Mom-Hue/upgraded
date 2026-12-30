@@ -84,7 +84,7 @@
   <header>
     <div>
       <h1>番茄小说简介 · 爆款潜力预测器</h1>
-      <p class="sub">粘贴一段简介，看看它在 600 条真实榜单数据上更像「大火 / 中火 / 小火」</p>
+      <p class="sub">粘贴一段简介，给出 0–100 爆款潜力分与必须修的问题 · 「不火 / 中火 / 大火」</p>
     </div>
     <div class="badge">本地模型 · 仅用简介文本</div>
   </header>
@@ -113,14 +113,19 @@
       </div>
       <div class="score">
         <div class="num" id="scoreNum">—</div>
-        <div class="cap">爆款潜力分（大火概率）</div>
+        <div class="cap">爆款潜力分 / 100</div>
       </div>
     </div>
 
     <div class="probs">
       <div class="prob-row"><span>大火</span><div class="track"><div class="fill hot" id="barHot"></div></div><span class="pct" id="pctHot">—</span></div>
       <div class="prob-row"><span>中火</span><div class="track"><div class="fill mid" id="barMid"></div></div><span class="pct" id="pctMid">—</span></div>
-      <div class="prob-row"><span>小火</span><div class="track"><div class="fill cold" id="barCold"></div></div><span class="pct" id="pctCold">—</span></div>
+      <div class="prob-row"><span>不火</span><div class="track"><div class="fill cold" id="barCold"></div></div><span class="pct" id="pctCold">—</span></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px;border-color:#f6d4cf;background:#fff6f4">
+      <h3 style="color:#c0392b">必须解决的问题</h3>
+      <ol id="problems" style="margin:0;padding-left:20px;font-size:13px;color:#3f2b28"></ol>
     </div>
 
     <div class="cols">
@@ -179,19 +184,17 @@ function render(d){
   const cls = d.label;
   $('label').textContent = cls;
   $('label').className = 'label ' + (cls === '大火' ? 'hot' : cls === '中火' ? 'mid' : 'cold');
-  $('scoreNum').textContent = (p['大火'] * 100).toFixed(1);
-  $('summary').textContent = cls === '大火'
-    ? '写作手法与高热度样本高度接近，具备较强爆款潜力'
-    : cls === '中火'
-      ? '有亮点但也有明显短板，属于有较大优化空间的区间'
-      : '当前写法更接近低热度样本，建议强化开篇钩子与卖点';
+  $('scoreNum').textContent = d.potential_score;
+  $('summary').textContent = d.verdict;
+
+  $('problems').innerHTML = (d.problems || []).map(x => `<li style="margin:4px 0">${esc(x)}</li>`).join('');
 
   $('pctHot').textContent = (p['大火']*100).toFixed(1) + '%';
   $('pctMid').textContent = (p['中火']*100).toFixed(1) + '%';
-  $('pctCold').textContent = (p['小火']*100).toFixed(1) + '%';
+  $('pctCold').textContent = (p['不火']*100).toFixed(1) + '%';
   $('barHot').style.width = (p['大火']*100) + '%';
   $('barMid').style.width = (p['中火']*100) + '%';
-  $('barCold').style.width = (p['小火']*100) + '%';
+  $('barCold').style.width = (p['不火']*100) + '%';
 
   $('pos').innerHTML = d.positive_signals.length
     ? d.positive_signals.map(x => `<span class="chip pos">${esc(x.signal)} ${x.weight>=0?'+':''}${x.weight.toFixed(3)}</span>`).join('')
@@ -204,7 +207,7 @@ function render(d){
     `<div><span>${esc(k)}</span><span>${typeof v === 'number' ? v : (v ? '是' : '否')}</span></div>`).join('');
 
   const m = window.__meta ? window.__meta.config : {};
-  $('foot').textContent = `模型：5折交叉验证 macro-F1=${(m.cv_f1_macro||0).toFixed(3)}，独立留出集 macro-F1=${(m.holdout_f1_macro||0).toFixed(3)}；仅基于简介文本与 600 条真实热度分档，用于选题初筛，不构成热度保证。`;
+  $('foot').textContent = `潜力分按 600 条样本的大火概率排序映射（原始大火概率 ${(d.raw_big_probability*100).toFixed(1)}%，非校准概率），分数只代表相对位置。模型 5 折 macro-F1=${(m.cv_f1_macro||0).toFixed(3)}，留出集 macro-F1=${(m.holdout_f1_macro||0).toFixed(3)}。`;
   $('result').style.display = 'block';
   $('result').scrollIntoView({behavior:'smooth', block:'nearest'});
 }

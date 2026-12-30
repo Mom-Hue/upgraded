@@ -4,7 +4,7 @@
 标签映射（按阅读量分档）：
     4 档 -> 大火 (2)
     2~3 档 -> 中火 (1)
-    1 档 -> 小火 (0)
+    1 档 -> 不火 (0)
 
 仅使用「剧情简介」文本，排除阅读量、热度分档、榜单、字数、作者等事后信息。
 """
@@ -23,7 +23,9 @@ from features import SynopsisFeatures, LABEL_NAMES, clean_text
 
 warnings.filterwarnings("ignore", message="'C' was deprecated", category=FutureWarning)
 
-DEFAULT_DATA = r"C:/Users/Administrator/Desktop/番茄小说600条真实数据.xlsx"
+DEFAULT_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "数据", "番茄小说600条真实数据.xlsx")
+if not os.path.exists(DEFAULT_DATA):
+    DEFAULT_DATA = r"C:/Users/Administrator/Desktop/番茄小说600条真实数据.xlsx"
 DEFAULT_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model.joblib")
 
 
@@ -87,7 +89,7 @@ def main():
                 results.append((m["f1_macro"], m["big_recall"], m["accuracy"], craft_w, C, cw_cls))
                 print(f"手法权重={craft_w:<5} C={C:<5} class_weight={str(cw_cls):8s} "
                       f"macroF1={m['f1_macro']:.3f} acc={m['accuracy']:.3f} "
-                      f"大火召回={m['big_recall']:.3f} 小火召回={m['small_recall']:.3f}")
+                      f"大火召回={m['big_recall']:.3f} 不火召回={m['small_recall']:.3f}")
 
     results.sort(key=lambda r: (r[0], r[1]), reverse=True)
     best = results[0]
@@ -109,7 +111,7 @@ def main():
     ho_acc = accuracy_score(y[te_idx], pred_ho)
     print("\n留出集(120条)评估报告：")
     print(classification_report(y[te_idx], pred_ho, target_names=[LABEL_NAMES[i] for i in [0, 1, 2]], digits=3))
-    print("混淆矩阵（行=真实，列=预测，顺序 小火/中火/大火）：")
+    print("混淆矩阵（行=真实，列=预测，顺序 不火/中火/大火）：")
     print(confusion_matrix(y[te_idx], pred_ho, labels=[0, 1, 2]))
 
     # 全量训练并保存
@@ -117,10 +119,20 @@ def main():
     X_all = final_feat.fit_transform(texts)
     final_clf = LogisticRegression(C=best_C, class_weight=best_cw, max_iter=2000, solver="lbfgs")
     final_clf.fit(X_all, y)
+
+    # 用 5 折折外预测的大火概率作为「爆款潜力分」的排序参照分布（避免过拟合偏差）
+    oof_big = np.zeros(len(y), dtype=float)
+    cache_best = build_fold_matrices(texts, y, folds, craft_w)
+    for (tr, va), (X_tr, X_va) in zip(folds, cache_best):
+        clf_fold = LogisticRegression(C=best_C, class_weight=best_cw, max_iter=2000, solver="lbfgs")
+        clf_fold.fit(X_tr, y[tr])
+        oof_big[va] = clf_fold.predict_proba(X_va)[:, 2]
+
     bundle = {
         "feat": final_feat,
         "clf": final_clf,
         "label_names": LABEL_NAMES,
+        "ref_proba": oof_big,
         "config": {
             "train_size": len(texts),
             "craft_weight": craft_w,
@@ -142,7 +154,7 @@ def main():
         if kind == "craft":
             craft_scores.extend(zip(coef[start:end], names))
     craft_scores.sort(key=lambda x: abs(x[0]), reverse=True)
-    print("\n模型学到的最强写作手法信号（正数偏向大火，负数偏向小火）：")
+    print("\n模型学到的最强写作手法信号（正数偏向大火，负数偏向不火）：")
     for sc, nm in craft_scores[:20]:
         print(f"  {nm:24s} {sc:+.3f}")
 

@@ -8,6 +8,8 @@ import argparse
 import json
 import os
 import sys
+import threading
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
@@ -21,6 +23,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--open", action="store_true", help="启动后自动打开浏览器")
     args = ap.parse_args()
 
     model_path = os.path.join(BASE, "model.joblib")
@@ -84,6 +87,8 @@ def main():
     print(f"番茄简介爆款潜力预测器已启动：{url}")
     print("按 Ctrl+C 停止服务")
     sys.stdout.flush()
+    if args.open:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
